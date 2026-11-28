@@ -17,8 +17,10 @@ export class Params {
     // toggle async type vs default raf type.
     useAsyncSteps = false;
     // Change how a test measurement is triggered and async time is measured:
-    // "timer": The classic (as in Speedometer 2.x) way using setTimeout
-    // "raf":   Using rAF callbacks, both for triggering the sync part and for measuring async time.
+    // "timer":      The classic (as in Speedometer 2.x) way using setTimeout
+    // "raf":        Using rAF callbacks, both for triggering the sync part and for measuring async time.
+    // "continuous": Chains steps via MessageChannel with a continuous clock (no unmeasured inter-step rAF gap)
+    //               and closes the final step with a standard rAF + setTimeout async paint.
     measurementMethod = "raf";
     // Wait time after suite preparation in ms.
     waitAfterSetup = 0;
@@ -82,7 +84,7 @@ export class Params {
         this.waitBeforeSync = this._parseIntParam(searchParams, "waitBeforeSync", 0);
         this.waitAfterSuite = this._parseIntParam(searchParams, "waitAfterSuite", 0);
         this.warmupBeforeSync = this._parseIntParam(searchParams, "warmupBeforeSync", 0);
-        this.measurementMethod = this._parseEnumParam(searchParams, "measurementMethod", ["raf"]);
+        this.measurementMethod = this._parseEnumParam(searchParams, "measurementMethod", ["raf", "continuous"]);
         this.shuffleSeed = this._parseShuffleSeed(searchParams);
         this.complexity = this._parserNumberParam(searchParams, "complexity", 0);
         this.layoutMode = this._parseEnumParam(searchParams, "layoutMode", LAYOUT_MODES);
