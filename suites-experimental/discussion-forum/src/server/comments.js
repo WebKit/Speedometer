@@ -3,13 +3,13 @@ import { COMMENT_SORTS } from "../data/words.js";
 import { iconSvg } from "../shared/icons.js";
 import { attrs, escapeHtml, iso, renderBlocks } from "./html.js";
 
-export const TOP_LEVEL_FIRST_PAGE = 16;
-export const TOP_LEVEL_PAGE = 10;
+export const TOP_LEVEL_FIRST_PAGE = 10;
+export const TOP_LEVEL_PAGE = 8;
 // Below this many levels under the page's starting depth, a thread is cut
 // off with a "Continue this thread" link.
 const DEPTH_WINDOW = 4;
 // How many replies are shown before a "more replies" button, by depth.
-const VISIBLE_REPLIES = [4, 3, 2, 2, 1];
+const VISIBLE_REPLIES = [3, 2, 2, 1];
 
 function visibleReplies(depth) {
     return VISIBLE_REPLIES[Math.min(depth, VISIBLE_REPLIES.length - 1)];
