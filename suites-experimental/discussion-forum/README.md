@@ -40,8 +40,12 @@ assets: all names, text and pictures are generated for it.
     reattaches the feed and restores its scroll position
 -   Telemetry: click and impression events are enriched from the composed
     path, batched, serialized and checksummed
--   Utility-class (Tailwind) styling for the light DOM, Web Animations for
-    vote feedback (one celebration at a time: a new vote cancels the last)
+-   A design system's worth of CSS, most of it unused by any one page, as on
+    a large site: about 1,150 utility rules for the light DOM (Tailwind with a
+    safelist) and a shared sheet of about 650 utility rules that every shadow
+    root adopts next to its own styles
+-   Web Animations for vote feedback (one celebration at a time: a new vote
+    cancels the last)
 
 ## How are we testing
 

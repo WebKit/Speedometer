@@ -1,7 +1,8 @@
 import { css } from "lit";
+import { designSystemStyles } from "./design-system.js";
 
 // Adopted by every shadow root, like a design system's reset sheet.
-export const baseStyles = css`
+const resetStyles = css`
     :host {
         box-sizing: border-box;
     }
@@ -47,6 +48,9 @@ export const baseStyles = css`
         border: 0;
     }
 `;
+
+// Lit flattens nested style arrays, so components keep listing `baseStyles`.
+export const baseStyles = [resetStyles, designSystemStyles];
 
 // Pill buttons, shared by the action bars, menus and header.
 export const buttonStyles = css`
