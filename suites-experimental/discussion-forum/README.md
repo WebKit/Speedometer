@@ -18,10 +18,12 @@ assets: all names, text and pictures are generated for it.
     attributes and slotted light DOM. They are parsed through a `<template>`
     and `document.importNode`, so every custom element upgrades on import
     and renders its shadow root once connected
--   Many small Lit components: about 27 shadow roots and 110 elements per
+-   Many small Lit components: about 30 shadow roots and 115 elements per
     feed post (vote buttons, numbers, relative times, trackers, hovercards,
-    poppers, tooltips, screen reader text, menus and lazily loaded partials),
-    each adopting shared constructable stylesheets
+    poppers, tooltips, screen reader text, menus, image load observers,
+    feature flag gates, moderator and partner tags, and lazily loaded
+    partials), each adopting shared constructable stylesheets. Most posts
+    render nothing in their tags, but every post pays for the elements
 -   `@lit/context`: services, locale, session and experiments are provided
     by the app shell, so every consumer dispatches a `context-request` event
     that bubbles through the shadow trees on connect

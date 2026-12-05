@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { TlElement } from "../core/base.js";
-import { localeContext, servicesContext } from "../core/contexts.js";
+import { experimentsContext, localeContext, servicesContext } from "../core/contexts.js";
 import { icon } from "../core/icons.js";
 import { baseStyles, buttonStyles } from "../core/styles.js";
 
@@ -570,5 +570,141 @@ export class TlVoteBurst extends TlElement {
         if (!this.direction)
             return nothing;
         return BURST_PARTICLES.map((angle) => html`<span class="particle ${this.direction < 0 ? "down" : ""}" data-angle=${angle}></span>`);
+    }
+}
+
+const DISTINGUISHED_LABELS = { moderator: "MOD", admin: "ADMIN" };
+
+// Present on every post and comment; renders a badge only for the few
+// written by a moderator or an admin.
+export class TlDistinguishedTag extends TlElement {
+    static properties = {
+        kind: {},
+    };
+
+    static styles = [
+        baseStyles,
+        css`
+            :host {
+                display: contents;
+            }
+            .tag {
+                padding: 0 4px;
+                border-radius: 4px;
+                font-size: 10px;
+                font-weight: 700;
+                line-height: 16px;
+                color: #fff;
+                background: var(--color-brand);
+            }
+            .tag.admin {
+                background: var(--color-upvote);
+            }
+        `,
+    ];
+
+    render() {
+        if (!this.kind)
+            return nothing;
+        return html`<span class="tag ${this.kind}" title=${`Posted as ${this.kind}`}>${DISTINGUISHED_LABELS[this.kind]}</span>`;
+    }
+}
+
+// Present on every post; labels the few that link to a partner's content.
+export class TlAffiliateTag extends TlElement {
+    static properties = {
+        brand: {},
+    };
+
+    static styles = [
+        baseStyles,
+        css`
+            :host {
+                display: contents;
+            }
+            .tag {
+                font-size: 12px;
+                color: var(--color-tone-2);
+            }
+        `,
+    ];
+
+    render() {
+        if (!this.brand)
+            return nothing;
+        return html`<span class="tag">· Partner content from ${this.brand}</span>`;
+    }
+}
+
+/**
+ * Wraps a server-rendered image and tracks when it has loaded and when it
+ * has scrolled near the viewport. It renders nothing and has no shadow
+ * root, so the image stays where the server put it.
+ */
+export class TlImageObserver extends TlElement {
+    static properties = {
+        loaded: { type: Boolean, reflect: true },
+        visible: { type: Boolean, reflect: true },
+    };
+
+    #services = this.consume(servicesContext);
+    #image = null;
+
+    createRenderRoot() {
+        return this;
+    }
+
+    connectedCallback() {
+        super.connectedCallback();
+        this.#image = this.querySelector("img");
+        if (!this.#image)
+            return;
+        if (this.#image.complete)
+            this.loaded = true;
+        else
+            this.#image.addEventListener("load", this.#onLoad, { once: true });
+        this.#services.value.viewport.observe(this.#image, this.#onVisible, 0.5);
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        if (!this.#image)
+            return;
+        this.#image.removeEventListener("load", this.#onLoad);
+        this.#services.value?.viewport.unobserve(this.#image);
+    }
+
+    #onLoad = () => {
+        this.loaded = true;
+    };
+
+    #onVisible = () => {
+        this.visible = true;
+    };
+
+    render() {
+        return nothing;
+    }
+}
+
+// Shows its content when the named feature is enabled, else the fallback slot.
+export class TlFeature extends TlElement {
+    static properties = {
+        feature: {},
+    };
+
+    static styles = [
+        baseStyles,
+        css`
+            :host {
+                display: contents;
+            }
+        `,
+    ];
+
+    #experiments = this.consume(experimentsContext);
+
+    render() {
+        return this.#experiments.value.features[this.feature] ? html`<slot></slot>` : html`<slot name="fallback"></slot>`;
     }
 }

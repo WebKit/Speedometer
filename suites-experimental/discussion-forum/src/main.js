@@ -17,7 +17,7 @@ services.viewport = new ViewportService();
 services.telemetry = new Telemetry({ app: "threadline-web", release: "2026.01.15", viewer: "anonymous" });
 services.locale = createLocale("en-US");
 services.session = { loggedIn: false, votes: new Map(), joined: new Set() };
-services.experiments = { showAwards: true, voteAnimation: true, hydrationMargin: 0.5 };
+services.experiments = { voteAnimation: true, hydrationMargin: 0.5, features: { awards: true } };
 
 defineElements();
 document.body.prepend(parseFragment(server.renderShell()));

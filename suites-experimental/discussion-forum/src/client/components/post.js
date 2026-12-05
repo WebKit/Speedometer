@@ -81,7 +81,6 @@ export class TlPost extends TlElement {
     ];
 
     #services = this.consume(servicesContext);
-    #experiments = this.consume(experimentsContext);
 
     connectedCallback() {
         super.connectedCallback();
@@ -94,7 +93,6 @@ export class TlPost extends TlElement {
     }
 
     render() {
-        const experiments = this.#experiments.value;
         const hideSpoiler = this.spoiler && !this.spoilerRevealed;
         return html`
             <div class="header">
@@ -110,16 +108,7 @@ export class TlPost extends TlElement {
                 <slot name="media"></slot>
                 ${hideSpoiler ? html`<div class="spoiler-cover"><button @click=${this.#revealSpoiler}>View spoiler</button></div>` : nothing}
             </div>
-            <tl-action-bar
-                thing-id=${this.id}
-                score=${this.score}
-                comment-count=${this.commentCount}
-                award-count=${this.awardCount}
-                permalink=${this.permalink}
-                view=${this.viewContext}
-                ?locked=${this.locked}
-                ?show-awards=${experiments.showAwards}
-            ></tl-action-bar>
+            <tl-action-bar thing-id=${this.id} score=${this.score} comment-count=${this.commentCount} award-count=${this.awardCount} permalink=${this.permalink} view=${this.viewContext} ?locked=${this.locked}></tl-action-bar>
             <slot name="full-post-link"></slot>
         `;
     }
@@ -140,7 +129,6 @@ export class TlActionBar extends TlElement {
         permalink: {},
         view: {},
         locked: { type: Boolean },
-        showAwards: { type: Boolean, attribute: "show-awards" },
     };
 
     static styles = [
@@ -174,7 +162,7 @@ export class TlActionBar extends TlElement {
                 <tl-number number=${this.commentCount}></tl-number>
                 <tl-sr-text>${t("post.comments", { count: this.commentCount })}</tl-sr-text>
             </a>
-            ${this.showAwards ? html`<tl-award-button thing-id=${this.thingId} count=${this.awardCount}></tl-award-button>` : nothing}
+            <tl-feature feature="awards"><tl-award-button thing-id=${this.thingId} count=${this.awardCount}></tl-award-button></tl-feature>
             <tl-share-button thing-id=${this.thingId} kind="post"></tl-share-button>
         `;
     }

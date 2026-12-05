@@ -75,7 +75,7 @@ export function renderComment(post, comment, sort, depthLimit) {
   <tl-comment${hostAttributes}>
     <details open class="group">
       <summary class="list-none flex items-center gap-sm cursor-pointer py-xs min-h-8">
-        <a href="/u/${author}/" class="shrink-0 relative z-10"><img src="${comment.author.avatar}" alt="" width="32" height="32" class="${comment.depth === 0 ? "w-8 h-8" : "w-6 h-6"} rounded-full block"></a>
+        <a href="/u/${author}/" class="shrink-0 relative z-10"><tl-image-observer><img src="${comment.author.avatar}" alt="" width="32" height="32" class="${comment.depth === 0 ? "w-8 h-8" : "w-6 h-6"} rounded-full block"></tl-image-observer></a>
         <span class="flex items-center gap-xs text-12 min-w-0">
           <tl-tracker noun="user" source="comment">
             <tl-hovercard kind="user" name="${author}">
@@ -85,6 +85,7 @@ export function renderComment(post, comment, sort, depthLimit) {
           <tl-comment-badges${attrs({ op: comment.isOp, edited: comment.edited, awards: comment.awards || null })}></tl-comment-badges>
           <span class="text-tone3" aria-hidden="true">•</span>
           <tl-timeago ts="${iso(comment.created)}" class="text-tone2 whitespace-nowrap"></tl-timeago>
+          <tl-distinguished-tag${attrs({ kind: comment.distinguished })}></tl-distinguished-tag>
         </span>
       </summary>
       <div class="ps-10 xs:ps-[40px]">

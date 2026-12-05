@@ -17,13 +17,15 @@ function renderCreditBar(post, detail) {
       <tl-tracker noun="community" source="post_credit_bar">
         <tl-hovercard kind="community" name="${community.name}">
           <a href="/c/${community.name}/" class="flex items-center gap-xs font-semibold text-tone1 no-underline hover:text-link">
-            <img src="${community.icon}" alt="" class="w-6 h-6 rounded-full shrink-0" width="24" height="24">
+            <tl-image-observer><img src="${community.icon}" alt="" class="w-6 h-6 rounded-full shrink-0" width="24" height="24"></tl-image-observer>
             <span class="truncate">c/${community.name}</span>
           </a>
         </tl-hovercard>
       </tl-tracker>
       <span class="text-tone3" aria-hidden="true">•</span>
-      <tl-timeago ts="${iso(post.created)}" class="text-tone2 whitespace-nowrap"></tl-timeago>${author}
+      <tl-timeago ts="${iso(post.created)}" class="text-tone2 whitespace-nowrap"></tl-timeago>
+      <tl-distinguished-tag${attrs({ kind: post.distinguished })}></tl-distinguished-tag>
+      <tl-affiliate-tag${attrs({ brand: post.affiliate })}></tl-affiliate-tag>${author}
     </span>`;
 }
 
@@ -36,7 +38,7 @@ function renderMedia(post) {
     <div slot="media" class="relative mt-sm rounded-2xl overflow-hidden bg-surface-alt z-10">
       <tl-tracker noun="media" source="post">
         <tl-zoomable-image width="${image.width}" height="${image.height}" class="block">
-          <img src="${image.src}" alt="${title}" width="${image.width}" height="${image.height}" class="block mx-auto max-h-[540px] w-auto max-w-full object-contain" decoding="async">
+          <tl-image-observer><img src="${image.src}" alt="${title}" width="${image.width}" height="${image.height}" class="block mx-auto max-h-[540px] w-auto max-w-full object-contain" decoding="async"></tl-image-observer>
         </tl-zoomable-image>
       </tl-tracker>
     </div>`;
@@ -46,7 +48,7 @@ function renderMedia(post) {
             .map(
                 (image, index) => `
       <figure slot="slide" class="m-0 shrink-0 w-full flex flex-col items-center justify-center" data-index="${index}">
-        <img src="${image.src}" alt="${title}, image ${index + 1}" width="${image.width}" height="${image.height}" class="block max-h-[480px] w-auto max-w-full object-contain" decoding="async">${
+        <tl-image-observer><img src="${image.src}" alt="${title}, image ${index + 1}" width="${image.width}" height="${image.height}" class="block max-h-[480px] w-auto max-w-full object-contain" decoding="async"></tl-image-observer>${
     image.caption ? `\n        <figcaption class="text-12 text-tone2 py-xs">${escapeHtml(image.caption)}</figcaption>` : ""
 }
       </figure>`
@@ -65,7 +67,7 @@ function renderMedia(post) {
           <span class="text-12 truncate">${link.domain}</span>
           <span class="text-14 text-link truncate">${escapeHtml(link.url)}</span>
         </span>
-        <img src="${link.thumbnail}" alt="" width="140" height="100" class="w-[140px] h-[100px] rounded-lg object-cover shrink-0">
+        <tl-image-observer><img src="${link.thumbnail}" alt="" width="140" height="100" class="w-[140px] h-[100px] rounded-lg object-cover shrink-0"></tl-image-observer>
       </a>
     </tl-link-preview>`;
     }
@@ -73,7 +75,7 @@ function renderMedia(post) {
         const video = media.video;
         return `
     <tl-player slot="media" duration="${video.duration}" width="${video.width}" height="${video.height}" class="block relative mt-sm rounded-2xl overflow-hidden bg-black z-10">
-      <img slot="poster" src="${video.poster}" alt="" width="${video.width}" height="${video.height}" class="block w-full h-auto">
+      <tl-image-observer slot="poster"><img src="${video.poster}" alt="" width="${video.width}" height="${video.height}" class="block w-full h-auto"></tl-image-observer>
     </tl-player>`;
     }
     return "";

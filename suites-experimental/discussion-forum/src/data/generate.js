@@ -224,6 +224,8 @@ function makePost(random, index, communities, users) {
         locked: random.chance(0.03),
         language: "en",
         media: makeMedia(random, type, seed),
+        distinguished: seed % 31 === 0 ? "moderator" : null,
+        affiliate: type === "link" && seed % 3 === 0 ? community.name : null,
     };
 }
 
@@ -256,6 +258,8 @@ function makeCommentTree(post, users, topLevelCount) {
             body: makeCommentBody(random, post.community),
             children: [],
         };
+        if (comment.score % 47 === 0)
+            comment.distinguished = comment.score % 94 === 0 ? "admin" : "moderator";
         byId.set(comment.id, comment);
         if (depth < 9) {
             const table = CHILDREN_BY_DEPTH[Math.min(depth, CHILDREN_BY_DEPTH.length - 1)];

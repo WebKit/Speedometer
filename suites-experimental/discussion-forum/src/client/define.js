@@ -3,7 +3,26 @@ import { TlCurrentTime, TlGallery, TlPlayer, TlProgressBar, TlZoomableImage } fr
 import { TlOverflowMenu, TlShareButton, TlSortDropdown, TlViewSwitcher } from "./components/menus.js";
 import { TlPartial } from "./components/partial.js";
 import { TlActionBar, TlAwardButton, TlBackButton, TlJoinButton, TlPost, TlTextBody, TlVoteButtons } from "./components/post.js";
-import { TlButton, TlCommentBadges, TlHovercard, TlLinkPreview, TlLoader, TlNumber, TlPopper, TlPostFlair, TlPostTags, TlSrText, TlTimeago, TlTooltip, TlTracker, TlVoteBurst } from "./components/primitives.js";
+import {
+    TlButton,
+    TlCommentBadges,
+    TlHovercard,
+    TlLinkPreview,
+    TlLoader,
+    TlNumber,
+    TlPopper,
+    TlPostFlair,
+    TlPostTags,
+    TlSrText,
+    TlTimeago,
+    TlTooltip,
+    TlTracker,
+    TlVoteBurst,
+    TlDistinguishedTag,
+    TlAffiliateTag,
+    TlImageObserver,
+    TlFeature,
+} from "./components/primitives.js";
 import { TlApp, TlFeed, TlLeftNav, TlSearch } from "./components/shell.js";
 
 const ELEMENTS = {
@@ -47,6 +66,10 @@ const ELEMENTS = {
     "tl-popper": TlPopper,
     "tl-post-tags": TlPostTags,
     "tl-vote-burst": TlVoteBurst,
+    "tl-distinguished-tag": TlDistinguishedTag,
+    "tl-affiliate-tag": TlAffiliateTag,
+    "tl-image-observer": TlImageObserver,
+    "tl-feature": TlFeature,
 };
 
 export function defineElements() {

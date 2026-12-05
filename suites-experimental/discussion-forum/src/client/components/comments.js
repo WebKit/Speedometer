@@ -224,7 +224,7 @@ export class TlCommentActionRow extends TlElement {
         return html`<div class="row">
                 <tl-vote-buttons thing-id=${this.thingId} score=${this.score} kind="comment" size="small"></tl-vote-buttons>
                 <button class="button plain small" aria-label=${t("comment.reply", { author: this.author })} @click=${this.#reply}>${icon("reply")}<span>${t("action.reply")}</span></button>
-                <tl-award-button thing-id=${this.thingId} count=${this.awardCount} size="small"></tl-award-button>
+                <tl-feature feature="awards"><tl-award-button thing-id=${this.thingId} count=${this.awardCount} size="small"></tl-award-button></tl-feature>
                 <tl-share-button thing-id=${this.thingId} kind="comment" size="small"></tl-share-button>
                 <tl-overflow-menu kind="comment" thing-id=${this.thingId}></tl-overflow-menu>
             </div>

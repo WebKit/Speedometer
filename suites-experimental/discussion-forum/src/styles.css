@@ -78,6 +78,10 @@ summary::-webkit-details-marker {
     color: var(--color-brand);
 }
 
+tl-image-observer {
+    display: contents;
+}
+
 /* Reserve space for elements before they upgrade, so the layout does not shift. */
 tl-action-bar:not(:defined),
 tl-comment-action-row:not(:defined) {
