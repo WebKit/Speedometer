@@ -21,7 +21,7 @@ approval from all vendors.
 
 ## Requirements
 
--   Stored in the `/experimental` folder
+-   Stored in the `suites-experimental/` folder
 -   Disabled by default and thus do not contribute to the official score
 -   Use the `experimental` tag in the Suites declaration
 
