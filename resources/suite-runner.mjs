@@ -1,4 +1,6 @@
 import { STEP_RUNNER_LOOKUP } from "./shared/step-runner.mjs";
+import { ContinuousStepScheduler } from "./shared/step-scheduler.mjs";
+import { forceLayout } from "./shared/helpers.mjs";
 import { MESSAGE_TYPE } from "./shared/benchmark.mjs";
 import { WarmupSuite } from "./benchmark-runner.mjs";
 
@@ -269,9 +271,71 @@ export class RemoteSuiteRunner extends SuiteRunner {
     }
 }
 
+export class ContinuousSuiteRunner extends SuiteRunner {
+    async _runSuite() {
+        const suiteName = this.suite.name;
+        const suiteStartLabel = `suite-${suiteName}-start`;
+        const suiteEndLabel = `suite-${suiteName}-end`;
+        const steps = this.suite.tests;
+
+        await delay(this.params.waitAfterSetup);
+
+        performance.mark(suiteStartLabel);
+        // Notify the client once before entering the continuous chain; awaiting
+        // between steps would introduce an unmeasured gap.
+        if (steps.length)
+            await this.client?.willRunTest?.(this.suite, steps[0]);
+
+        const doLayout = () => {
+            const body = this.frame?.contentDocument?.body ?? document.body;
+            body._leakedLayoutValue = forceLayout(body, this.params.layoutMode);
+        };
+        const runSync = (step, startTime, layoutAfterSync) => {
+            if (startTime === null && this.params.warmupBeforeSync) {
+                performance.mark("warmup-start");
+                const warmupStart = performance.now();
+                while (performance.now() - warmupStart < this.params.warmupBeforeSync)
+                    continue;
+                performance.mark("warmup-end");
+            }
+            const startMark = performance.mark(`${suiteName}.${step.name}-start`);
+            step.run(this.page);
+            if (layoutAfterSync)
+                doLayout();
+            const syncEndMark = performance.mark(`${suiteName}.${step.name}-sync-end`);
+            return { startTime: startTime ?? startMark.startTime, syncEndTime: syncEndMark.startTime };
+        };
+        const runAsync = (step, isFinal) => {
+            if (isFinal)
+                doLayout();
+            return performance.mark(`${suiteName}.${step.name}-async-end`).startTime;
+        };
+
+        const scheduler = new ContinuousStepScheduler(steps, runSync, runAsync, this.params);
+        const results = await scheduler.start();
+
+        if (steps.length && this.params.warmupBeforeSync)
+            performance.measure("warmup", "warmup-start", "warmup-end");
+        for (const { step, syncTime, asyncTime } of results) {
+            performance.measure(`${suiteName}.${step.name}-sync`, `${suiteName}.${step.name}-start`, `${suiteName}.${step.name}-sync-end`);
+            performance.measure(`${suiteName}.${step.name}-async`, `${suiteName}.${step.name}-sync-end`, `${suiteName}.${step.name}-async-end`);
+            await this._recordTestResults(step, syncTime, asyncTime);
+        }
+
+        performance.mark(suiteEndLabel);
+
+        await delay(this.params.waitAfterSuite);
+
+        performance.measure(`suite-${suiteName}`, suiteStartLabel, suiteEndLabel);
+        this._validateSuiteResults();
+        await this._updateClient();
+    }
+}
+
 export const SUITE_RUNNER_LOOKUP = {
     __proto__: null,
     default: SuiteRunner,
     async: SuiteRunner,
+    continuous: ContinuousSuiteRunner,
     remote: RemoteSuiteRunner,
 };
