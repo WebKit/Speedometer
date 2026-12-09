@@ -1,0 +1,82 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+    // Light DOM markup comes from the in-page server's templates; shadow roots
+    // are styled by each component's own `css`.
+    content: ["./index.html", "./src/server/**/*.js", "./src/shared/**/*.js"],
+    // Ship the design system's utility set, not only the classes these pages
+    // use, the way a large site's shared stylesheet does.
+    safelist: [
+        { pattern: /^-?(m|mx|my|mt|mb|ms|me)-(0|2xs|xs|sm|md|lg|xl|auto)$/, variants: ["xs", "l"] },
+        { pattern: /^(p|px|py|pt|pb|ps|pe|gap|gap-x|gap-y)-(0|2xs|xs|sm|md|lg|xl)$/, variants: ["xs", "l"] },
+        { pattern: /^(text|bg|border)-(canvas|surface|surface-hover|surface-alt|tone1|tone2|tone3|divider|brand|brand-soft|link|upvote|downvote)$/, variants: ["hover", "focus-visible"] },
+        { pattern: /^text-(10|12|14|16|18|20|24)$/, variants: ["xs", "l"] },
+        { pattern: /^(w|h|min-w|min-h|max-w|max-h|size)-(0|1|2|3|4|5|6|8|10|12|14|16|20|24|32|full|auto|fit|min|max)$/ },
+        { pattern: /^(flex|inline-flex|grid|inline-grid|block|inline-block|inline|hidden|contents|table)$/, variants: ["xs", "l", "xl"] },
+        { pattern: /^(flex)-(row|col|wrap|nowrap|1|auto|none|initial)$/, variants: ["xs", "l"] },
+        { pattern: /^(items|justify|self|content|place-items)-(start|end|center|between|around|stretch|baseline)$/ },
+        { pattern: /^grid-cols-(1|2|3|4|6|12)$/, variants: ["xs", "l"] },
+        { pattern: /^col-span-(1|2|3|4|6|full)$/ },
+        { pattern: /^rounded(-(t|b|s|e))?(-(none|sm|md|lg|xl|2xl|full))?$/ },
+        { pattern: /^font-(normal|medium|semibold|bold)$/ },
+        { pattern: /^(leading|tracking)-(none|tight|snug|normal|wide)$/ },
+        { pattern: /^(border|border-t|border-b|border-s|border-e)(-(0|2|4))?$/ },
+        { pattern: /^(shadow)(-(sm|md|lg|xl|none))?$/ },
+        { pattern: /^(opacity)-(0|25|50|75|100)$/, variants: ["hover", "disabled"] },
+        { pattern: /^z-(0|10|20|30|40|50)$/ },
+        { pattern: /^(overflow|overflow-x|overflow-y)-(auto|hidden|visible|scroll)$/ },
+        { pattern: /^(static|relative|absolute|fixed|sticky)$/ },
+        { pattern: /^(inset|top|bottom|start|end)-(0|auto|full)$/ },
+        { pattern: /^(truncate|line-clamp-(1|2|3|4)|whitespace-(nowrap|normal|pre-wrap)|break-words)$/ },
+        { pattern: /^(cursor)-(pointer|default|not-allowed)$/ },
+        { pattern: /^(transition|transition-colors|transition-opacity|duration-(100|150|200|300))$/ },
+        { pattern: /^(underline|no-underline|uppercase|capitalize|italic)$/, variants: ["hover"] },
+        { pattern: /^(object)-(cover|contain|center)$/ },
+        { pattern: /^(aspect)-(square|video|auto)$/ },
+    ],
+    theme: {
+        extend: {
+            colors: {
+                canvas: "var(--color-canvas)",
+                surface: "var(--color-surface)",
+                "surface-hover": "var(--color-surface-hover)",
+                "surface-alt": "var(--color-surface-alt)",
+                tone1: "var(--color-tone-1)",
+                tone2: "var(--color-tone-2)",
+                tone3: "var(--color-tone-3)",
+                divider: "var(--color-divider)",
+                brand: "var(--color-brand)",
+                "brand-soft": "var(--color-brand-soft)",
+                link: "var(--color-link)",
+                upvote: "var(--color-upvote)",
+                downvote: "var(--color-downvote)",
+            },
+            spacing: {
+                "2xs": "2px",
+                xs: "4px",
+                sm: "8px",
+                md: "12px",
+                lg: "16px",
+                xl: "24px",
+            },
+            fontSize: {
+                10: ["10px", "12px"],
+                12: ["12px", "16px"],
+                14: ["14px", "20px"],
+                16: ["16px", "24px"],
+                18: ["18px", "24px"],
+                20: ["20px", "28px"],
+                24: ["24px", "32px"],
+            },
+            fontFamily: {
+                sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"],
+                mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+            },
+            screens: {
+                xs: "600px",
+                l: "1000px",
+                xl: "1200px",
+            },
+        },
+    },
+    plugins: [],
+};

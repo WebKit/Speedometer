@@ -1,0 +1,52 @@
+// Stroke icons on a 20x20 grid, shared by the server templates and the components.
+const circle = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+
+export const ICONS = {
+    upvote: "M10 3 L17 11 H13 V17 H7 V11 H3 Z",
+    downvote: "M10 17 L3 9 H7 V3 H13 V9 H17 Z",
+    comment: "M4 4 H16 A1 1 0 0 1 17 5 V13 A1 1 0 0 1 16 14 H9 L5 17 V14 H4 A1 1 0 0 1 3 13 V5 A1 1 0 0 1 4 4 Z",
+    share: "M11 4 L17 9.5 L11 15 V12 C7 12 4.5 13 3 16 C3.5 11 6 8 11 7.5 Z",
+    award: "M10 2 L12.4 7 L18 7.6 L13.8 11.3 L15 17 L10 14.1 L5 17 L6.2 11.3 L2 7.6 L7.6 7 Z",
+    ellipsis: `${circle(4, 10, 1.2)} ${circle(10, 10, 1.2)} ${circle(16, 10, 1.2)}`,
+    plusCircle: `${circle(10, 10, 7.5)} M10 6.5V13.5 M6.5 10H13.5`,
+    minusCircle: `${circle(10, 10, 7.5)} M6.5 10H13.5`,
+    search: `${circle(8.5, 8.5, 5.5)} M12.5 12.5 L17 17`,
+    back: "M16 10H4 M9 5 L4 10 L9 15",
+    chevronDown: "M5 8 L10 13 L15 8",
+    chevronLeft: "M12 4 L6 10 L12 16",
+    chevronRight: "M8 4 L14 10 L8 16",
+    close: "M5 5 L15 15 M15 5 L5 15",
+    play: "M6 4 L16 10 L6 16 Z",
+    pause: "M6 4 V16 M14 4 V16",
+    volume: "M3 8 H6 L10 4 V16 L6 12 H3 Z M13 7 Q15 10 13 13 M15 5 Q19 10 15 15",
+    settings: `${circle(10, 10, 3)} M10 2V4 M10 16V18 M2 10H4 M16 10H18 M4.3 4.3L5.7 5.7 M14.3 14.3L15.7 15.7 M4.3 15.7L5.7 14.3 M14.3 5.7L15.7 4.3`,
+    fullscreen: "M3 7V3H7 M13 3H17V7 M17 13V17H13 M7 17H3V13",
+    captions: "M3 5H17V15H3Z M6 9H9 M6 12H12 M11 9H14",
+    home: "M3 9 L10 3 L17 9 V17 H12 V12 H8 V17 H3 Z",
+    popular: "M3 14 L8 9 L11 12 L17 6 M13 6 H17 V10",
+    explore: `${circle(10, 10, 7.5)} M13 7 L11 11 L7 13 L9 9 Z`,
+    menu: "M3 5H17 M3 10H17 M3 15H17",
+    reply: "M8 5 L3 10 L8 15 M3 10 H12 C15 10 17 12 17 16",
+    save: "M5 3H15V17L10 13L5 17Z",
+    report: "M4 17V3 M4 3H15L13 7L15 11H4",
+    hide: "M2 10 Q10 3 18 10 Q10 17 2 10Z M3 3 L17 17",
+    bell: "M5 14V9a5 5 0 0 1 10 0v5l1.5 2h-13Z M8.5 18h3",
+    link: "M8 12 L12 8 M7 9 L5 11 a2.8 2.8 0 0 0 4 4 L11 13 M9 7 L11 5 a2.8 2.8 0 0 1 4 4 L13 11",
+    copy: "M7 7H16V16H7Z M4 13V4H13",
+    embed: "M7 6 L3 10 L7 14 M13 6 L17 10 L13 14",
+    crosspost: "M4 7H14 L11 4 M16 13H6 L9 16",
+    image: `M3 4H17V16H3Z M3 13 L8 9 L12 13 L14 11 L17 14 ${circle(13, 7.5, 1)}`,
+    external: "M11 3H17V9 M17 3 L9 11 M14 12V17H3V6H8",
+    pin: "M7 3H13L12 8L15 11H5L8 8Z M10 11V18",
+    plus: "M10 4V16 M4 10H16",
+    user: `${circle(10, 6.5, 3.5)} M3 17 C4 12.5 16 12.5 17 17`,
+    community: `${circle(7, 7, 2.5)} ${circle(14, 8, 2)} M2 16 C3 12 11 12 12 16 M12 13 C14 11.5 17 12 18 15`,
+    info: `${circle(10, 10, 7.5)} M10 9V14 M10 6.5V6.6`,
+    check: "M4 10 L8 14 L16 6",
+    lock: "M5 9H15V17H5Z M7 9V6a3 3 0 0 1 6 0V9",
+    sparkle: "M10 2 L11.5 8.5 L18 10 L11.5 11.5 L10 18 L8.5 11.5 L2 10 L8.5 8.5 Z",
+};
+
+export function iconSvg(name, className = "w-5 h-5") {
+    return `<svg viewBox="0 0 20 20" class="${className}" aria-hidden="true"><path d="${ICONS[name]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+}

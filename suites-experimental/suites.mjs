@@ -79,6 +79,36 @@ function getNumberOfCommentPages() {
     return Math.max(1, Math.round(getNumberOfItemsToAdd() / 34));
 }
 
+// Resolves once the workload has fired `name` `count` times. Page has no
+// removeEventListener, so each one-shot listener registers the next.
+function waitForAppEvents(page, name, count) {
+    return new Promise((resolve) => {
+        let seen = 0;
+        const listen = () =>
+            page.addEventListener(
+                name,
+                () => {
+                    if (++seen === count)
+                        resolve();
+                    else
+                        listen();
+                },
+                { once: true }
+            );
+        listen();
+    });
+}
+
+// Feed pages of 25 posts and pages of 10 comment threads, scaled with the
+// complexity param.
+function getNumberOfForumFeedPages() {
+    return Math.max(1, Math.round(getNumberOfItemsToAdd() / 50));
+}
+
+function getNumberOfForumCommentPages() {
+    return Math.max(1, Math.round(getNumberOfItemsToAdd() / 100));
+}
+
 export const ExperimentalSuites = freezeSuites([
     {
         name: "TodoMVC-LocalStorage",
@@ -984,6 +1014,93 @@ export const ExperimentalSuites = freezeSuites([
                     button.click();
                     await commitPendingUpdates();
                 }
+            }),
+        ],
+    },
+    {
+        name: "DiscussionForum-Lit",
+        url: "suites-experimental/discussion-forum/dist/index.html",
+        resources: "suites-experimental/discussion-forum/dist/resources.txt",
+        tags: ["experimental", "discussion-forum", "webcomponents", "lit"],
+        type: "async",
+        async prepare(page) {
+            await page.waitForElement("tl-app[data-ready]");
+        },
+        tests: [
+            new BenchmarkTestStep("LoadHomeFeed", async (page) => {
+                const ready = waitForAppEvent(page, "forum-route-ready");
+                page.querySelector("#home-link").click();
+                await ready;
+            }),
+            // Scrolling to the end brings the next page's placeholder into range.
+            // The scroll event is dispatched by hand, so no frame lands inside the
+            // measured window.
+            new BenchmarkTestStep("LoadMorePosts", async (page) => {
+                const root = page.querySelector("html");
+                for (let i = 0; i < getNumberOfForumFeedPages(); i++) {
+                    const loaded = waitForAppEvent(page, "forum-feed-page-loaded");
+                    root.scrollTop = root.scrollHeight;
+                    root.dispatchEvent("scroll");
+                    await loaded;
+                }
+            }),
+            new BenchmarkTestStep("OpenPostWithComments", async (page) => {
+                const ready = waitForAppEvent(page, "forum-route-ready");
+                page.querySelector('tl-feed > article:nth-of-type(2) a[slot="title"]').click();
+                await ready;
+            }),
+            // Reads down the thread a screen at a time; action rows hydrate as they
+            // come into range, and reaching the end loads the next comments page.
+            new BenchmarkTestStep("ScrollThroughComments", async (page) => {
+                const root = page.querySelector("html");
+                for (let i = 0; i < getNumberOfForumCommentPages(); i++) {
+                    let loaded = false;
+                    const pageLoaded = waitForAppEvent(page, "forum-more-comments-loaded").then(() => {
+                        loaded = true;
+                    });
+                    while (!loaded && root.scrollTop + root.clientHeight < root.scrollHeight - 1) {
+                        root.scrollTop += root.clientHeight;
+                        root.dispatchEvent("scroll");
+                        // Lets the rows that came into range render before the next screen.
+                        await yieldTask();
+                        page.layout();
+                    }
+                    await pageLoaded;
+                }
+            }),
+            new BenchmarkTestStep("CollapseAndExpandThreads", async (page) => {
+                const root = page.querySelector("html");
+                root.scrollTop = 0;
+                root.dispatchEvent("scroll");
+                const threads = page.querySelectorAll("tl-comment-tree > tl-comment");
+                for (let i = 0; i < 10; i++) {
+                    threads[i].querySelector(":scope > details > summary").click();
+                    await yieldTask();
+                    page.layout();
+                }
+                for (let i = 0; i < 5; i++) {
+                    threads[i].querySelector(":scope > details > summary").click();
+                    await yieldTask();
+                    page.layout();
+                }
+                const moreReplies = page.querySelectorAll('tl-comment-tree > tl-comment:not([collapsed]) > details > div > .comment-children > tl-partial[name="more-replies"] > button').slice(0, 3);
+                const loaded = waitForAppEvents(page, "forum-replies-loaded", moreReplies.length);
+                for (const button of moreReplies)
+                    button.click();
+                await loaded;
+            }),
+            new BenchmarkTestStep("ChangeCommentSort", async (page) => {
+                page.querySelector("button.trigger", ["#comment-sort"]).click();
+                await yieldTask();
+                page.layout();
+                const loaded = waitForAppEvent(page, "forum-comments-loaded");
+                page.querySelector('#comment-sort li[data-value="new"] [role="menuitem"]').click();
+                await loaded;
+            }),
+            new BenchmarkTestStep("BackToFeed", async (page) => {
+                const ready = waitForAppEvent(page, "forum-route-ready");
+                page.querySelector("button", ["tl-back-button"]).click();
+                await ready;
             }),
         ],
     },
