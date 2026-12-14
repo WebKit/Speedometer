@@ -89,7 +89,8 @@ export class StepRunner {
             performance.measure(`${suiteName}.${stepName}-async`, syncEndLabel, asyncEndLabel);
         };
 
-        const schedulerType = this.#suite.type === "async" || this.#params.useAsyncSteps ? "async" : this.#params.measurementMethod;
+        const measurementMethod = this.#params.measurementMethod === "continuous" ? "raf" : this.#params.measurementMethod;
+        const schedulerType = this.#suite.type === "async" || this.#params.useAsyncSteps ? "async" : measurementMethod;
         const schedulerClass = STEP_SCHEDULER_LOOKUP[schedulerType];
         const scheduler = new schedulerClass(runSync, measureAsync, this.#params);
         await scheduler.start();

@@ -70,6 +70,61 @@ class AsyncRAFStepScheduler extends StepScheduler {
     }
 }
 
+export class ContinuousStepScheduler extends StepScheduler {
+    constructor(steps, syncCallback, asyncCallback, params) {
+        super(syncCallback, asyncCallback, params);
+        this._steps = steps;
+    }
+
+    _scheduleCallbacks(resolve) {
+        const steps = this._steps;
+        if (!steps.length) {
+            resolve([]);
+            return;
+        }
+        const lastIndex = steps.length - 1;
+        const results = new Array(steps.length);
+        const mc = lastIndex > 0 ? new MessageChannel() : null;
+        let idx = 0;
+        let stepStartTime = 0;
+        let syncEndTime = 0;
+
+        const finishFinalAsync = () => {
+            const asyncEndTime = this._asyncCallback(steps[lastIndex], true);
+            results[lastIndex] = { step: steps[lastIndex], syncTime: syncEndTime - stepStartTime, asyncTime: asyncEndTime - syncEndTime };
+            setTimeout(() => {
+                mc?.port1.close();
+                mc?.port2.close();
+                resolve(results);
+            }, 0);
+        };
+
+        const runCurrentStep = (startTime) => {
+            const isFinal = idx === lastIndex;
+            const times = this._syncCallback(steps[idx], startTime, !isFinal);
+            stepStartTime = times.startTime;
+            syncEndTime = times.syncEndTime;
+            if (!isFinal)
+                mc.port2.postMessage(null);
+            else if (lastIndex > 0)
+                requestAnimationFrame(() => setTimeout(finishFinalAsync, 0));
+        };
+
+        if (mc) {
+            mc.port1.onmessage = () => {
+                const boundaryTime = this._asyncCallback(steps[idx], false);
+                results[idx] = { step: steps[idx], syncTime: syncEndTime - stepStartTime, asyncTime: boundaryTime - syncEndTime };
+                idx++;
+                runCurrentStep(boundaryTime);
+            };
+        }
+
+        requestAnimationFrame(() => runCurrentStep(null));
+        if (lastIndex === 0)
+            requestAnimationFrame(() => setTimeout(finishFinalAsync, 0));
+    }
+}
+
 export const STEP_SCHEDULER_LOOKUP = {
     __proto__: null,
     raf: RAFStepScheduler,

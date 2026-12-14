@@ -74,6 +74,22 @@ describe("Params", () => {
             );
             expect(params.toSearchParams()).to.equal("suites=");
         });
+        it("should contain custom measurementMethod", () => {
+            const params = new Params(
+                new URLSearchParams({
+                    measurementMethod: "continuous",
+                })
+            );
+            expect(params.toSearchParams()).to.equal("measurementMethod=continuous");
+        });
+        it("should not contain default measurementMethod", () => {
+            const params = new Params(
+                new URLSearchParams({
+                    measurementMethod: "raf",
+                })
+            );
+            expect(params.toSearchParams()).to.equal("");
+        });
     });
     describe("isDefault", () => {
         it("should return true for defaultParams", () => {
@@ -125,6 +141,23 @@ describe("Params", () => {
                 })
             );
             expect(params.suites).to.eql(["SuiteB", "Suite1", "SuiteA"]);
+        });
+        it("should parse measurementMethod=continuous", () => {
+            const params = new Params(
+                new URLSearchParams({
+                    measurementMethod: "continuous",
+                })
+            );
+            expect(params.measurementMethod).to.equal("continuous");
+        });
+        it("should reject invalid measurementMethod", () => {
+            expect(() => {
+                new Params(
+                    new URLSearchParams({
+                        measurementMethod: "invalid",
+                    })
+                );
+            }).to.throwError();
         });
         it("should warn on unused params when warnUnused is true", () => {
             const consoleErrorStub = sinon.stub(console, "error");
