@@ -6,22 +6,77 @@ class StepScheduler {
     }
 
     start() {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const safeResolve = (value) => {
+                if (settled)
+                    return;
+                settled = true;
+                resolve(value);
+            };
+            const safeReject = (error) => {
+                if (settled)
+                    return;
+                settled = true;
+                reject(error);
+            };
+            const schedule = () => {
+                try {
+                    this._scheduleCallbacks(safeResolve, safeReject, () => settled);
+                } catch (error) {
+                    safeReject(error);
+                }
+            };
             if (this._params.waitBeforeSync)
-                setTimeout(() => this._scheduleCallbacks(resolve), this._params.waitBeforeSync);
+                setTimeout(schedule, this._params.waitBeforeSync);
             else
-                this._scheduleCallbacks(resolve);
+                schedule();
         });
     }
 }
 
 class RAFStepScheduler extends StepScheduler {
-    _scheduleCallbacks(resolve) {
-        requestAnimationFrame(() => this._syncCallback());
+    _scheduleCallbacks(resolve, reject, isSettled = () => false) {
+        let failed = false;
+        let syncPromise;
+        const aborted = () => failed || isSettled();
+        const fail = (error) => {
+            if (aborted())
+                return;
+            failed = true;
+            reject(error);
+        };
         requestAnimationFrame(() => {
+            if (aborted())
+                return;
+            try {
+                const result = this._syncCallback();
+                if (result && typeof result.then === "function") {
+                    syncPromise = Promise.resolve(result);
+                    syncPromise.catch(fail);
+                }
+            } catch (error) {
+                fail(error);
+            }
+        });
+        requestAnimationFrame(() => {
+            if (aborted())
+                return;
             setTimeout(() => {
-                this._asyncCallback();
-                setTimeout(resolve, 0);
+                const runAsync = () => {
+                    if (aborted())
+                        return;
+                    try {
+                        this._asyncCallback();
+                        setTimeout(resolve, 0);
+                    } catch (error) {
+                        fail(error);
+                    }
+                };
+                if (syncPromise)
+                    syncPromise.then(runAsync, fail);
+                else
+                    runAsync();
             }, 0);
         });
     }
@@ -29,26 +84,48 @@ class RAFStepScheduler extends StepScheduler {
 
 class AsyncRAFStepScheduler extends StepScheduler {
     static mc = new MessageChannel();
-    _scheduleCallbacks(resolve) {
+    _scheduleCallbacks(resolve, reject, isSettled = () => false) {
         let gotTimer = false;
         let gotMessage = false;
         let gotPromise = false;
+        let failed = false;
+        const aborted = () => failed || isSettled();
+
+        const fail = (error) => {
+            if (aborted())
+                return;
+            failed = true;
+            reject(error);
+        };
 
         const tryTriggerAsyncCallback = () => {
-            if (!gotTimer || !gotMessage || !gotPromise)
+            if (aborted() || !gotTimer || !gotMessage || !gotPromise)
                 return;
 
-            this._asyncCallback();
-            setTimeout(resolve, 0);
+            try {
+                this._asyncCallback();
+                setTimeout(resolve, 0);
+            } catch (error) {
+                fail(error);
+            }
         };
 
         requestAnimationFrame(async () => {
-            await this._syncCallback();
+            if (aborted())
+                return;
+            try {
+                await this._syncCallback();
+            } catch (error) {
+                fail(error);
+                return;
+            }
             gotPromise = true;
             tryTriggerAsyncCallback();
         });
 
         requestAnimationFrame(() => {
+            if (aborted())
+                return;
             setTimeout(async () => {
                 await Promise.resolve();
                 gotTimer = true;
