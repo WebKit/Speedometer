@@ -308,6 +308,244 @@ describe("BenchmarkRunner", () => {
     });
 });
 
+describe("StepScheduler failures", () => {
+    async function withRequestAnimationFrame(rafImplementation, callback) {
+        if (!rafImplementation && typeof globalThis.requestAnimationFrame === "function")
+            return callback();
+
+        const hasOwnRAF = Object.prototype.hasOwnProperty.call(globalThis, "requestAnimationFrame");
+        const originalDescriptor = hasOwnRAF ? Object.getOwnPropertyDescriptor(globalThis, "requestAnimationFrame") : undefined;
+        globalThis.requestAnimationFrame = rafImplementation ?? ((fn) => setTimeout(fn, 0));
+        try {
+            const result = await callback();
+            return result;
+        } finally {
+            if (originalDescriptor)
+                Object.defineProperty(globalThis, "requestAnimationFrame", originalDescriptor);
+            else
+                delete globalThis.requestAnimationFrame;
+        }
+    }
+
+    it("RAFStepScheduler invokes _syncCallback synchronously inside requestAnimationFrame", async () => {
+        let rafCount = 0;
+        let syncExecuted = false;
+        let syncExecutedInsideFirstRAF = false;
+        const asyncCallback = sinon.spy();
+
+        await withRequestAnimationFrame(
+            (callback) => {
+                const index = rafCount++;
+                return setTimeout(() => {
+                    callback();
+                    if (index === 0)
+                        syncExecutedInsideFirstRAF = syncExecuted;
+                }, 0);
+            },
+            async () => {
+                const scheduler = new STEP_SCHEDULER_LOOKUP.raf(
+                    () => {
+                        syncExecuted = true;
+                    },
+                    asyncCallback,
+                    { waitBeforeSync: 0 }
+                );
+                const result = await scheduler.start();
+                expect(result).to.be(undefined);
+            }
+        );
+
+        expect(syncExecutedInsideFirstRAF).to.be(true);
+        sinon.assert.calledOnce(asyncCallback);
+    });
+
+    for (const [label, method] of [
+        ["RAFStepScheduler", "raf"],
+        ["AsyncRAFStepScheduler", "async"],
+    ]) {
+        const schedulerClass = STEP_SCHEDULER_LOOKUP[method];
+
+        for (const [failureLabel, createSyncCallback] of [
+            [
+                "sync throw",
+                (error) => () => {
+                    throw error;
+                },
+            ],
+            [
+                "async rejection",
+                (error) => async () => {
+                    await Promise.resolve();
+                    throw error;
+                },
+            ],
+            [
+                "delayed async rejection",
+                (error) => async () => {
+                    await new Promise((resolve) => setTimeout(resolve, 15));
+                    throw error;
+                },
+            ],
+        ]) {
+            for (const waitBeforeSync of [0, 5]) {
+                it(`${label} rejects ${failureLabel} from _syncCallback with waitBeforeSync=${waitBeforeSync}`, async () => {
+                    const error = new Error(`${label} ${failureLabel}`);
+                    const asyncCallback = sinon.spy();
+
+                    await withRequestAnimationFrame(null, async () => {
+                        const scheduler = new schedulerClass(createSyncCallback(error), asyncCallback, { waitBeforeSync });
+                        const reason = await scheduler.start().catch((caught) => caught);
+                        expect(reason).to.be(error);
+                        await new schedulerClass(
+                            () => {},
+                            () => {},
+                            { waitBeforeSync: 0 }
+                        ).start();
+                    });
+
+                    sinon.assert.notCalled(asyncCallback);
+                });
+            }
+        }
+
+        it(`${label} rejects once when second requestAnimationFrame registration throws`, async () => {
+            const error = new Error(`${label} second raf failure`);
+            const syncCallback = sinon.spy(() => {
+                throw new Error("syncCallback should not execute after registration fails");
+            });
+            const asyncCallback = sinon.spy();
+            const rafCallbacks = [];
+
+            await withRequestAnimationFrame(
+                (callback) => {
+                    if (rafCallbacks.length === 1)
+                        throw error;
+                    rafCallbacks.push(callback);
+                    return rafCallbacks.length;
+                },
+                async () => {
+                    const scheduler = new schedulerClass(syncCallback, asyncCallback, { waitBeforeSync: 0 });
+                    const resolve = sinon.spy();
+                    const reject = sinon.spy();
+                    const reason = await scheduler.start().catch((caught) => caught);
+                    expect(reason).to.be(error);
+                    expect(rafCallbacks.length).to.be(1);
+                    rafCallbacks[0]();
+                    await Promise.resolve();
+
+                    try {
+                        scheduler._scheduleCallbacks(resolve, reject, () => true);
+                    } catch {
+                        // ignored
+                    }
+                    sinon.assert.notCalled(resolve);
+                    sinon.assert.notCalled(reject);
+                }
+            );
+
+            sinon.assert.notCalled(syncCallback);
+            sinon.assert.notCalled(asyncCallback);
+        });
+
+        it(`${label} rejects when _asyncCallback throws`, async () => {
+            const error = new Error(`${label} async failure`);
+            const syncCallback = sinon.spy();
+
+            await withRequestAnimationFrame(null, async () => {
+                const scheduler = new schedulerClass(
+                    syncCallback,
+                    () => {
+                        throw error;
+                    },
+                    { waitBeforeSync: 0 }
+                );
+                const reason = await scheduler.start().catch((caught) => caught);
+                expect(reason).to.be(error);
+            });
+
+            sinon.assert.calledOnce(syncCallback);
+        });
+    }
+
+    it("AsyncRAFStepScheduler skips posting to MessageChannel.port2 when _syncCallback throws synchronously before the second requestAnimationFrame", async () => {
+        const error = new Error("sync throw before second raf");
+        const asyncCallback = sinon.spy();
+        const postMessageSpy = sinon.spy(STEP_SCHEDULER_LOOKUP.async.mc.port2, "postMessage");
+        const rafCallbacks = [];
+
+        try {
+            await withRequestAnimationFrame(
+                (callback) => {
+                    rafCallbacks.push(callback);
+                    return rafCallbacks.length;
+                },
+                async () => {
+                    const scheduler = new STEP_SCHEDULER_LOOKUP.async(
+                        () => {
+                            throw error;
+                        },
+                        asyncCallback,
+                        { waitBeforeSync: 0 }
+                    );
+                    const startPromise = scheduler.start();
+                    expect(rafCallbacks.length).to.be(2);
+                    rafCallbacks[0]();
+                    rafCallbacks[1]();
+                    const reason = await startPromise.catch((caught) => caught);
+                    expect(reason).to.be(error);
+                }
+            );
+
+            sinon.assert.notCalled(postMessageSpy);
+            sinon.assert.notCalled(asyncCallback);
+        } finally {
+            postMessageSpy.restore();
+        }
+    });
+
+    it("rejects StepRunner.runStep() when a sync step throws", async () => {
+        const error = new Error("sync step throw");
+        await withRequestAnimationFrame(null, async () => {
+            const stepRunner = new StepRunner(
+                null,
+                null,
+                { measurementMethod: "raf", waitBeforeSync: 0, warmupBeforeSync: 0 },
+                { name: "SyncSuite" },
+                new BenchmarkTestStep("Throws", () => {
+                    throw error;
+                })
+            );
+            const reason = await stepRunner.runStep().catch((caught) => caught);
+            expect(reason).to.be(error);
+        });
+    });
+
+    for (const [failureLabel, createRun] of [
+        [
+            "throws synchronously",
+            (error) => () => {
+                throw error;
+            },
+        ],
+        [
+            "rejects asynchronously",
+            (error) => async () => {
+                await Promise.resolve();
+                throw error;
+            },
+        ],
+    ]) {
+        it(`rejects AsyncStepRunner.runStep() when an async step ${failureLabel}`, async () => {
+            const error = new Error(`async step ${failureLabel}`);
+            await withRequestAnimationFrame(null, async () => {
+                const stepRunner = new AsyncStepRunner(null, null, { measurementMethod: "raf", waitBeforeSync: 0, warmupBeforeSync: 0 }, { name: "AsyncSuite", type: "async" }, new BenchmarkTestStep("Fails", createRun(error)));
+                const reason = await stepRunner.runStep().catch((caught) => caught);
+                expect(reason).to.be(error);
+            });
+        });
+    }
+});
+
 describe("PageElement", () => {
     describe("observeResizeEvents", () => {
         before(function () {
