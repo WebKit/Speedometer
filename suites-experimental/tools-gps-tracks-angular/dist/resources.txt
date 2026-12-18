@@ -4,7 +4,11 @@ benchmark-override.mjs.map
 fit-file-parser.mjs
 fit-file-parser.mjs.map
 index.html
+main.js
+main.js.map
 material_symbols_rounded.woff2
+polyfills.js
+polyfills.js.map
 styles.css
 styles.css.map
 test-data/activity_1_alps_stage.gpx.gz
@@ -14,7 +18,5 @@ test-data/activity_4_intervals.tcx.gz
 test-data/activity_5_grand_tour.fit.gz
 test-data/activity_6_weekend_ride.fit.gz
 test-data/manifest.json
-tools-gps-tracks-angular.mjs
-tools-gps-tracks-angular.mjs.map
 uplot.mjs
 uplot.mjs.map

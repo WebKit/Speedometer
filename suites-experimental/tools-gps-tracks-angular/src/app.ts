@@ -4,8 +4,6 @@
 
 'use strict';
 
-import 'zone.js';
-import '@angular/compiler';
 import { ApplicationRef } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent, PreloadedBenchmarkPayload } from './app.component';
