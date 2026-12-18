@@ -5,7 +5,7 @@
 import * as esbuild from 'esbuild';
 import { readFile, writeFile, mkdir, copyFile, cp, rm, readdir } from 'fs/promises';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execSync, spawn } from 'child_process';
 import { generateResourcesFile } from '../../resources/shared/generate-resources.mjs';
 
 const args = process.argv.slice(2);
@@ -20,9 +20,6 @@ const baseConfig = {
   outdir: 'dist',
   assetNames: '[name]',
   outExtension: { '.js': '.mjs' },
-  define: {
-    ngDevMode: 'false',
-  },
   loader: {
     '.woff2': 'file',
     '.png': 'file',
@@ -150,13 +147,11 @@ async function build() {
   await rm('dist', { recursive: true, force: true });
   generateTestData();
 
-  // 1. Bundle main app code
-  const ctxWeg = await esbuild.context({
-    ...baseConfig,
-    entryPoints: ['src/app.ts'],
-    entryNames: 'tools-gps-tracks-angular',
-    external: ['uplot', 'fit-file-parser'],
-  });
+  // 1. The Angular app itself is built by the Angular CLI (see angular.json).
+  if (!watch) {
+    execSync('npx ng build', { stdio: 'inherit' });
+    await rm(path.join('dist', 'prerendered-routes.json'));
+  }
 
   const ctxOverride = await esbuild.context({
     ...baseConfig,
@@ -189,22 +184,19 @@ async function build() {
 
   if (watch) {
     await copyStaticAssets();
-    await Promise.all([
-      ctxWeg.watch(),
-      ctxOverride.watch(),
-      ctxCss.watch(),
-      ...vendorCtxs.map((c) => c.watch()),
-    ]);
+    spawn('npx', ['ng', 'build', '--watch', '--configuration', 'development'], {
+      stdio: 'inherit',
+    });
+    await Promise.all([ctxOverride.watch(), ctxCss.watch(), ...vendorCtxs.map((c) => c.watch())]);
     await generateResourcesFile(path.join(import.meta.dirname, 'dist'));
 
-    const { host, port } = await ctxWeg.serve({
+    const { host, port } = await ctxCss.serve({
       servedir: 'dist',
       fallback: 'index.html',
     });
     console.log(`Development server: http://${host}:${port}`);
   } else {
     await Promise.all([
-      ctxWeg.rebuild(),
       ctxOverride.rebuild(),
       ctxCss.rebuild(),
       ...vendorCtxs.map((c) => c.rebuild()),
@@ -214,7 +206,6 @@ async function build() {
     await collectLicenses();
 
     await Promise.all([
-      ctxWeg.dispose(),
       ctxOverride.dispose(),
       ctxCss.dispose(),
       ...vendorCtxs.map((c) => c.dispose()),

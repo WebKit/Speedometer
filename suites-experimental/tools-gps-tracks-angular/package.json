@@ -27,8 +27,11 @@
     "zone.js": "^0.15.1"
   },
   "devDependencies": {
+    "@angular/build": "19.2.27",
+    "@angular/cli": "19.2.27",
+    "@angular/compiler-cli": "19.2.25",
     "esbuild": "0.20.2",
     "prettier": "3.8.1",
-    "typescript": "5.9.3"
+    "typescript": "5.8.3"
   }
 }
